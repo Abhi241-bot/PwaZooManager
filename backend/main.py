@@ -162,13 +162,13 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
 def login(user: UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.username == user.username).first()
     
-    if not db_user or not verify_password(user.password, db_user.hashed_password):
+    if not db_user or not verify_password(user.password, str(db_user.hashed_password)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"
         )
     
-    if not db_user.is_active:
+    if not bool(db_user.is_active):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is inactive"
@@ -256,9 +256,9 @@ def update_user(
         )
     
     if role_id is not None:
-        user.role_id = role_id
+        setattr(user, 'role_id', role_id)
     if is_active is not None:
-        user.is_active = is_active
+        setattr(user, 'is_active', is_active)
     
     db.commit()
     db.refresh(user)
@@ -322,6 +322,7 @@ async def process_audio(
 
 @app.post("/reports", response_model=ReportResponse)
 async def create_report(
+    request: Request,
     title: str = Form(...),
     description: str = Form(None),
     animal_name: str = Form(None),
@@ -331,8 +332,7 @@ async def create_report(
     videos: List[UploadFile] = File(None),
     audio: UploadFile = File(None),
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-    request: Request = None
+    db: Session = Depends(get_db)
 ):
     if not current_user.role.permissions.get("create_reports", False):
         raise HTTPException(
@@ -416,9 +416,10 @@ def get_report(
             detail="Report not found"
         )
     
-    if not (current_user.role.permissions.get("view_all_reports", False) or
-            report.creator_id == current_user.id or
-            report.assigned_to_id == current_user.id):
+    can_view = (current_user.role.permissions.get("view_all_reports", False) or
+                report.creator_id == current_user.id or
+                report.assigned_to_id == current_user.id)
+    if not can_view:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Permission denied"

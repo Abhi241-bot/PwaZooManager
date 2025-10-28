@@ -195,8 +195,97 @@ alembic downgrade -1
 - Fixed bcrypt compatibility issue (downgraded to 4.0.1)
 - WebSocket URL now supports dev and production environments
 
+## Audio Model Integration
+
+### Current Implementation
+The `/api/audio/process` endpoint currently returns mock data. To integrate your custom Hindi audio-to-schema model:
+
+### Step-by-Step Integration
+
+1. **Upload Your Model (via Admin Dashboard)**
+   - Login as admin (username: `admin`, password: `admin123`)
+   - Navigate to Admin Dashboard
+   - Use the model upload feature to upload your trained model file
+   - The model is stored in `backend/uploads/models/`
+
+2. **Update the Audio Processing Endpoint**
+   - Edit `backend/main.py`, find the `/api/audio/process` endpoint (around line 301)
+   - Replace the mock `qa_schema` with your model's inference code:
+
+```python
+@app.post("/api/audio/process", response_model=AudioToSchemaResponse)
+async def process_audio(
+    audio: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Save the audio file
+    file_path = await save_upload_file(audio, "audio")
+    
+    # TODO: Replace this with your model inference
+    # Example:
+    # from your_model import load_model, process_audio_file
+    # model = load_model("backend/uploads/models/your_model.pkl")
+    # qa_schema = model.predict(file_path)
+    
+    # Current mock implementation:
+    qa_schema = {
+        "animal_name": "Sample Animal",
+        "animal_type": "Mammal",
+        "symptoms": "Sample symptoms from audio",
+        "behavior": "Normal behavior observed",
+        "notes": "Additional notes from audio transcription"
+    }
+    
+    return {
+        "success": True,
+        "qa_schema": qa_schema,
+        "error": None
+    }
+```
+
+3. **Expected Output Format**
+Your model should return a dictionary with these fields (all strings):
+- `animal_name`: Name or ID of the animal
+- `animal_type`: Species or type
+- `symptoms`: Extracted symptoms from audio
+- `behavior`: Behavioral observations
+- `notes`: Any additional notes
+
+4. **Error Handling**
+If model processing fails, return:
+```python
+return {
+    "success": False,
+    "qa_schema": None,
+    "error": "Error message describing what went wrong"
+}
+```
+
+5. **Install Model Dependencies**
+If your model requires additional packages (e.g., torch, transformers), install them:
+```bash
+uv add your-package-name
+```
+
+## Default Login Credentials
+- **Admin**: username: `admin`, password: `admin123`
+- **Note**: Create additional users via signup or admin dashboard
+
 ## User Preferences
 - Clean, modern UI with Material-UI
 - Mobile-first responsive design
 - Real-time notifications
 - Offline capability important for field work
+
+## Project Completion Status
+✅ Complete PWA implementation with:
+- Multi-role authentication and authorization
+- All three dashboards (Zookeeper, Doctor, Admin)
+- Real-time WebSocket notifications for SOS alerts
+- File upload system for audio, images, videos
+- Audio processing endpoint (ready for model integration)
+- Role and user management
+- Database migrations
+- PWA features (offline mode, installable, background sync)
+- Both frontend and backend workflows running successfully
