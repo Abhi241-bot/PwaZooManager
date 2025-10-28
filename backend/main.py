@@ -117,7 +117,7 @@ async def startup_event():
         admin_user = User(
             username="admin",
             email="admin@zoo.com",
-            hashed_password=get_password_hash("admin123"[:72]),
+            hashed_password=get_password_hash("admin123"),
             full_name="Admin User",
             role_id=admin_role.id
         )
